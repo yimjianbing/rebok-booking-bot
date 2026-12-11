@@ -49,6 +49,18 @@ func runBook(ctx context.Context, flags []string) error {
 
 	fmt.Printf("fire timestamp: %v\n", fireTimestamp)
 
+	bookingGroupDataStructure, err := booking.CreateScheduleDataStructure("config/")
+
+	if err != nil {
+		return fmt.Errorf("create schedule data structure: %w", err)
+	}
+
+	fmt.Printf("booking group data structure: %+v\n", bookingGroupDataStructure)
+
+	mapOfShots := booking.CreateMapOfShots(bookingGroupDataStructure, window)
+
+	fmt.Printf("map of shots: %+v\n", mapOfShots)
+
 	return nil
 
 }
