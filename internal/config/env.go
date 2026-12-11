@@ -71,6 +71,14 @@ func LoadEnv() (Env, error) {
 		return e, err
 	}
 
+	if e.ReboksUser == "" || e.ReboksPass == "" {
+		return e, fmt.Errorf("NUS_USERNAME and NUS_PASSWORD are required")
+	}
+
+	if e.FireTime == "" {
+		return e, fmt.Errorf("FIRE_TIME is required")
+	}
+
 	return e, nil
 }
 

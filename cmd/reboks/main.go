@@ -34,6 +34,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "unknown command: %s\n", cmd)
 		os.Exit(2)
 	}
+	
 
 	if err != nil {
 		log.Fatalf("command %s failed: %v", cmd, err)
