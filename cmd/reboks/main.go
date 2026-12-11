@@ -11,6 +11,7 @@ import (
 )
 
 func main() {
+
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "usage: reboks <book|ocr-test> [flags]")
 		os.Exit(2)
@@ -34,7 +35,6 @@ func main() {
 		fmt.Fprintf(os.Stderr, "unknown command: %s\n", cmd)
 		os.Exit(2)
 	}
-	
 
 	if err != nil {
 		log.Fatalf("command %s failed: %v", cmd, err)
