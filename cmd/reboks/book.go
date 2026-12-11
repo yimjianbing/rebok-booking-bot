@@ -10,6 +10,8 @@ import (
 	"github.com/yimjianbing/rebok-booking-bot/internal/config"
 )
 
+const schedulesDir = "config/schedules"
+
 func runBook(ctx context.Context, flags []string) error {
 
 	fs := flag.NewFlagSet("book", flag.ContinueOnError)
@@ -49,17 +51,23 @@ func runBook(ctx context.Context, flags []string) error {
 
 	fmt.Printf("fire timestamp: %v\n", fireTimestamp)
 
-	bookingGroupDataStructure, err := booking.CreateScheduleDataStructure("config/")
+	bookingGroupDataStructure, err := booking.CreateScheduleDataStructure(schedulesDir)
 
 	if err != nil {
 		return fmt.Errorf("create schedule data structure: %w", err)
 	}
 
-	fmt.Printf("booking group data structure: %+v\n", bookingGroupDataStructure)
-
 	mapOfShots := booking.CreateMapOfShots(bookingGroupDataStructure, window)
 
-	fmt.Printf("map of shots: %+v\n", mapOfShots)
+	for _, date := range window {
+		key := date.Format("2006-01-02")
+		shots := mapOfShots[key]
+		fmt.Printf("%s %s: %d shots\n", date.Format("Mon"), key, len(shots))
+
+		for _, sh := range shots {
+			fmt.Printf("   p%-2d %-30s %v\n", sh.Group.Priority, sh.Group.SubVenue, sh.Wanted)
+		}
+	}
 
 	return nil
 
