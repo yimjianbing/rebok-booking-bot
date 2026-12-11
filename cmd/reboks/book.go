@@ -4,7 +4,9 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"time"
 
+	"github.com/yimjianbing/rebok-booking-bot/internal/booking"
 	"github.com/yimjianbing/rebok-booking-bot/internal/config"
 )
 
@@ -31,11 +33,22 @@ func runBook(ctx context.Context, flags []string) error {
 
 	fmt.Printf("env: %+v\n", env)
 
-	if *dryRun {
-		fmt.Println("dry run ran")
-	} else {
-		fmt.Println("non dry run runbook ran")
+	currTime := time.Now()
+	targetDate := booking.CalcTargetDate(currTime, env.BookingWindowDays)
+	window := booking.BuildWindow(targetDate, env.CatchupDays)
+
+	fmt.Printf("current time: %v\n", currTime)
+	fmt.Printf("target date: %v\n", targetDate)
+	fmt.Printf("target window: %v\n", window)
+
+	fireTimestamp, err := booking.FireTimestamp(currTime, env.FireTime)
+
+	if err != nil {
+		return fmt.Errorf("calculate fire timestamp: %w", err)
 	}
+
+	fmt.Printf("fire timestamp: %v\n", fireTimestamp)
+
 	return nil
 
 }

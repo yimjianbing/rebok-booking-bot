@@ -72,7 +72,7 @@ func LoadEnv() (Env, error) {
 	}
 
 	if e.ReboksUser == "" || e.ReboksPass == "" {
-		return e, fmt.Errorf("NUS_USERNAME and NUS_PASSWORD are required")
+		return e, fmt.Errorf("REBOKS_USER and REBOKS_PASSWORD are required")
 	}
 
 	if e.FireTime == "" {
@@ -90,5 +90,3 @@ func parseInt(name string) (int, error) {
 	}
 	return i, nil
 }
-
-
