@@ -7,10 +7,14 @@ import (
 	"time"
 
 	"github.com/yimjianbing/rebok-booking-bot/internal/booking"
+	"github.com/yimjianbing/rebok-booking-bot/internal/catalog"
 	"github.com/yimjianbing/rebok-booking-bot/internal/config"
 )
 
-const schedulesDir = "data/schedules"
+const (
+	schedulesDir = "data/schedules"
+	catalogPath   = "data/reboks-catalog.json"
+)
 
 func runBook(ctx context.Context, flags []string) error {
 
@@ -57,7 +61,15 @@ func runBook(ctx context.Context, flags []string) error {
 		return fmt.Errorf("create schedule data structure: %w", err)
 	}
 
-	mapOfShots := booking.CreateMapOfShots(bookingGroupDataStructure, window)
+	loadedCatalogStruct, err := catalog.LoadFromFile(catalogPath)
+	if err != nil {
+		return fmt.Errorf("load catalog: %w", err)
+	}
+	mapOfReboksIDs := catalog.CreateMapOfReboksIDs(loadedCatalogStruct)
+
+	mapOfShots, skipped := booking.CreateMapOfShots(bookingGroupDataStructure, window, mapOfReboksIDs)
+
+	for _, s := range skipped { fmt.Println("skipped:", s) }
 
 	for _, date := range window {
 		key := date.Format("2006-01-02")
@@ -69,6 +81,9 @@ func runBook(ctx context.Context, flags []string) error {
 		}
 	}
 
+	
+
+	
 	return nil
 
 }
