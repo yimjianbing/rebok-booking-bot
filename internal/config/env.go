@@ -22,28 +22,23 @@ type Env struct {
 	TelegramBotToken     	 string
 	TelegramChatID       	 string
 	TelegramLinkedChatID 	 string
-	OCREnabled           	 bool
-	OCRAPIKey            	 string
-	OCREngine            	 string // "svtrv2" (default) | "ocrspace"
-	OCRSidecarAddr       	 string // host:port of the SVTRv2 sidecar
+	// OCREnabled           	 bool
+	// OCRAPIKey            	 string
+	// OCREngine            	 string // "svtrv2" (default) | "ocrspace"
+	// OCRSidecarAddr       	 string // host:port of the SVTRv2 sidecar
 }
 
 func LoadEnv() (Env, error) {
 	_ = godotenv.Load() // optional in the case of ecs/cloud infra; ignore "no such file"
 
-	var err error
+
 	e := Env{
-		BookingWindowDays:        parseInt(os.Getenv("BOOKING_WINDOW_DAYS")),
-		FireTime:                 os.Getenv("FIRE_TIME"),
-		CatchupDays:              parseInt(os.Getenv("CATCHUP_DAYS")),
-		KeepaliveIntervalSeconds: parseInt(os.Getenv("KEEPALIVE_INTERVAL_SECONDS")),
-	
-		BookingGroupSID:          os.Getenv("BookingGroupSID"),
+		BookingGroupSID:          os.Getenv("BOOKING_GROUP_SID"),
 		Filter1ID:                os.Getenv("FILTER_1_ID"),
 		Filter2ID:                os.Getenv("FILTER_2_ID"),
 		// DatabaseURL:              buildDatabaseURL(),
-		ReboksUser:               os.Getenv("REBOOKS_USER"),
-		ReboksPass:               os.Getenv("REBOOKS_PASS"),
+		ReboksUser:               os.Getenv("REBOKS_USER"),
+		ReboksPass:               os.Getenv("REBOKS_PASS"),
 		TelegramBotToken:         os.Getenv("TELEGRAM_BOT_TOKEN"),
 		TelegramChatID:           os.Getenv("TELEGRAM_CHAT_ID"),
 		TelegramLinkedChatID:     os.Getenv("TELEGRAM_LINKED_CHAT_ID"),
@@ -54,21 +49,36 @@ func LoadEnv() (Env, error) {
 		// OCRSidecarAddr:            os.Getenv("OCR_SIDECAR_ADDR"),
 
 	}
+	var err error
 
-	dsn, err := buildDatabaseURL()
-	if err != nil {
-		return e, err
+	e.DatabaseURL, err = buildDatabaseURL()
+	if err != nil { 
+		return e, err 
 	}
-	e.DatabaseURL = dsn
+
+	e.BookingWindowDays, err = parseInt(os.Getenv("BOOKING_WINDOW_DAYS"))
+	if err != nil { 
+		return e, err 
+	}
+	
+	e.CatchupDays, err = parseInt(os.Getenv("CATCHUP_DAYS"))
+	if err != nil { 
+		return e, err 
+	}
+
+	e.KeepaliveIntervalSeconds, err = parseInt(os.Getenv("KEEPALIVE_INTERVAL_SECONDS"))
+	if err != nil { 
+		return e, err 
+	}
 
 	return e, nil
 }
 
 
-func parseInt(s string) int {
+func parseInt(s string) (int, error) {
 	i, err := strconv.Atoi(s)
 	if err != nil {
-		return 0
+		return 0, err
 	}
-	return i
+	return i, nil
 }

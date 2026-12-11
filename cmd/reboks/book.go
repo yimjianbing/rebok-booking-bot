@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 
+	"github.com/yimjianbing/rebok-booking-bot/internal/config"
 )
 
 func runBook(ctx context.Context, flags []string) error {
@@ -22,6 +23,13 @@ func runBook(ctx context.Context, flags []string) error {
 	if *noDB && !*dryRun { // noDB is set to true, but dryRun set to false (real run)
 		return fmt.Errorf("--no-db requires --dry-run (a real run must write bookings to the DB)")
 	}
+
+	env, err := config.LoadEnv()
+	if err != nil {
+		return fmt.Errorf("load env: %w", err)
+	}
+
+	fmt.Printf("env: %+v\n", env)
 
 	if *dryRun {
 		fmt.Println("dry run ran")
