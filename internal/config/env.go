@@ -56,17 +56,17 @@ func LoadEnv() (Env, error) {
 		return e, err
 	}
 
-	e.BookingWindowDays, err = parseInt(os.Getenv("BOOKING_WINDOW_DAYS"))
+	e.BookingWindowDays, err = parseInt("BOOKING_WINDOW_DAYS")
 	if err != nil {
 		return e, err
 	}
 
-	e.CatchupDays, err = parseInt(os.Getenv("CATCHUP_DAYS"))
+	e.CatchupDays, err = parseInt("CATCHUP_DAYS")
 	if err != nil {
 		return e, err
 	}
 
-	e.KeepaliveIntervalSeconds, err = parseInt(os.Getenv("KEEPALIVE_INTERVAL_SECONDS"))
+	e.KeepaliveIntervalSeconds, err = parseInt("KEEPALIVE_INTERVAL_SECONDS")
 	if err != nil {
 		return e, err
 	}
