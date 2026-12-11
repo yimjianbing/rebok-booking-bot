@@ -44,7 +44,6 @@ func buildDatabaseURL() (string, error) {
 	return u.String(), nil
 }
 
-
 func orDefault(v, def string) string {
 	if v == "" {
 		return def

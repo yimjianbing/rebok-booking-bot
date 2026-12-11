@@ -8,11 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
-
-
 )
-
-
 
 func main() {
 	if len(os.Args) < 2 {
