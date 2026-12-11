@@ -13,8 +13,6 @@ func runBook(ctx context.Context, flags []string) error {
 
 	dryRun := fs.Bool("dry-run", false, "dry run (no changes made)")
 
-	// settingsPath := fs.String("settings", "", "path to settings file (required)")
-
 	noDB := fs.Bool("no-db", false, "do not connect to prod database")
 
 	if err := fs.Parse(flags); err != nil {
