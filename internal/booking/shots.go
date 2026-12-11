@@ -8,9 +8,9 @@ import (
 // except the live CSRF token, which is injected when the search URL is built at
 // fire time.
 type shot struct {
-	Date     time.Time
-	Group    bookingGroup
-	Wanted   map[int]bool 
+	Date   time.Time
+	Group  bookingGroup
+	Wanted map[int]bool
 }
 
 func CreateMapOfShots(groupsByWeekday map[time.Weekday][]bookingGroup, window []time.Time) map[string][]shot {
@@ -25,8 +25,8 @@ func CreateMapOfShots(groupsByWeekday map[time.Weekday][]bookingGroup, window []
 
 		for _, group := range currBookingGroups {
 			currShot := shot{
-				Date:   date,
-				Group:  group,
+				Date:  date,
+				Group: group,
 			}
 
 			wanted := make(map[int]bool, len(group.Hours))
@@ -37,8 +37,7 @@ func CreateMapOfShots(groupsByWeekday map[time.Weekday][]bookingGroup, window []
 
 			mapOfShots[dateStr] = append(mapOfShots[dateStr], currShot)
 		}
-		
-			
+
 	}
 
 	return mapOfShots

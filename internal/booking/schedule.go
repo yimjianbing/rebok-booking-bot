@@ -21,11 +21,11 @@ const (
 )
 
 type bookingGroup struct {
-	Priority       int
-	Venue          string
-	SubVenue       string
-	Activity 	   string
-	Hours          map[int]bool
+	Priority int
+	Venue    string
+	SubVenue string
+	Activity string
+	Hours    map[int]bool
 }
 
 var weekdayFiles = map[string]time.Weekday{
@@ -101,21 +101,21 @@ func parseBookingGroupsFromCSV(filePath string) ([]bookingGroup, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s row %d: bad priority %q: %w", filePath, i+1, raw_priority, err)
 		}
-		
+
 		hours, err := parseScheduleHours(raw_hours)
 		if err != nil {
 			return nil, fmt.Errorf("%s row %d: %w", filePath, i+1, err)
 		}
-		
+
 		groups = append(groups, bookingGroup{
-			Venue:          raw_venue,
-			SubVenue:       raw_subvenue,
+			Venue:    raw_venue,
+			SubVenue: raw_subvenue,
 			Activity: raw_activity,
-			Priority:       priority,
-			Hours:          hours,
+			Priority: priority,
+			Hours:    hours,
 		})
 	}
-	
+
 	return groups, nil
 }
 
@@ -136,7 +136,7 @@ func parseScheduleHours(raw string) (map[int]bool, error) {
 		if hour < 0 || hour > 23 {
 			return nil, fmt.Errorf("hour out of range: %d", hour)
 		}
-		
+
 		hours[hour] = true
 	}
 	return hours, nil

@@ -17,8 +17,8 @@ type Env struct {
 	Filter1ID                string
 	Filter2ID                string
 	DatabaseURL              string
-	ReboksUsername               string
-	ReboksPassword               string
+	ReboksUsername           string
+	ReboksPassword           string
 	TelegramBotToken         string
 	TelegramChatID           string
 	TelegramLinkedChatID     string
@@ -37,8 +37,8 @@ func LoadEnv() (Env, error) {
 		Filter1ID:       os.Getenv("FILTER_1_ID"),
 		Filter2ID:       os.Getenv("FILTER_2_ID"),
 		// DatabaseURL:              buildDatabaseURL(),
-		ReboksUsername:           os.Getenv("REBOKS_USERNAME"),
-		ReboksPassword:           os.Getenv("REBOKS_PASSWORD"),
+		ReboksUsername:       os.Getenv("REBOKS_USERNAME"),
+		ReboksPassword:       os.Getenv("REBOKS_PASSWORD"),
 		TelegramBotToken:     os.Getenv("TELEGRAM_BOT_TOKEN"),
 		TelegramChatID:       os.Getenv("TELEGRAM_CHAT_ID"),
 		TelegramLinkedChatID: os.Getenv("TELEGRAM_LINKED_CHAT_ID"),
