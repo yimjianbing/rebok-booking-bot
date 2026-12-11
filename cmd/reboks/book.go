@@ -10,7 +10,7 @@ import (
 	"github.com/yimjianbing/rebok-booking-bot/internal/config"
 )
 
-const schedulesDir = "config/schedules"
+const schedulesDir = "data/schedules"
 
 func runBook(ctx context.Context, flags []string) error {
 
