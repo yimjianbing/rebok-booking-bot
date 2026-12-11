@@ -60,7 +60,6 @@ type CatalogKey struct {
 }
 
 // CatalogIndex maps (venue, subVenue, activity) to numeric REBOKS IDs.
-// The key uses NUL separators because venue/sub-venue strings never contain NUL.
 func CreateMapOfReboksIDs(catalog *Catalog) map[CatalogKey]ReboksIDs {
 
 	output := make(map[CatalogKey]ReboksIDs)
