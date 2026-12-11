@@ -16,7 +16,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: reboks <catalog|book|ocr-test> [flags]")
+		fmt.Fprintln(os.Stderr, "usage: reboks <book|ocr-test> [flags]")
 		os.Exit(2)
 	}
 
