@@ -11,12 +11,12 @@ import (
 // except the live CSRF token, which is injected when the search URL is built at
 // fire time.
 type shot struct {
-	Date   time.Time
+	Date                       time.Time
 	DateFormattedForRebokInput string
-	Group  bookingGroup
-	Wanted map[int]bool
-	FallbackParams string
-	ReboksIDs catalog.ReboksIDs
+	Group                      bookingGroup
+	Wanted                     map[int]bool
+	FallbackParams             string
+	ReboksIDs                  catalog.ReboksIDs
 }
 
 func CreateMapOfShots(groupsByWeekday map[time.Weekday][]bookingGroup, window []time.Time, mapOfReboksIDs map[catalog.CatalogKey]catalog.ReboksIDs) (mapOfShots map[string][]shot, skipped []string) {
@@ -53,7 +53,6 @@ func CreateMapOfShots(groupsByWeekday map[time.Weekday][]bookingGroup, window []
 			currShot.DateFormattedForRebokInput = reboks.FormatDateForRebokInput(date)
 
 			currShot.FallbackParams = reboks.BuildParamsForRebokRequest(reboksIDs, dateStr)
-
 
 			mapOfShots[dateStr] = append(mapOfShots[dateStr], currShot)
 		}
