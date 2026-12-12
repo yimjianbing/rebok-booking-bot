@@ -59,7 +59,7 @@ type CatalogKey struct {
 	activity string
 }
 
-// CatalogIndex maps (venue, subVenue, activity) to numeric REBOKS IDs.
+// CreateMapOfReboksIDs maps (venue, subVenue, activity) to numeric REBOKS IDs.
 func CreateMapOfReboksIDs(catalog *Catalog) map[CatalogKey]ReboksIDs {
 
 	output := make(map[CatalogKey]ReboksIDs)
