@@ -4,12 +4,14 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/yimjianbing/rebok-booking-bot/internal/auth"
 	"github.com/yimjianbing/rebok-booking-bot/internal/booking"
 	"github.com/yimjianbing/rebok-booking-bot/internal/catalog"
 	"github.com/yimjianbing/rebok-booking-bot/internal/config"
+	"github.com/yimjianbing/rebok-booking-bot/internal/reboks"
 )
 
 const (
@@ -77,7 +79,7 @@ func runBook(ctx context.Context, flags []string) error {
 			fmt.Printf("   p%-2d %-30s %v\n", sh.Group.Priority, sh.Group.SubVenue, sh.Wanted)
 		}
 	}
-
+	start := time.Now()
 	// get cookeis from reboks
 
 	mapOfCookies, err := auth.Login(ctx, reboksBaseURL, env.ReboksUsername, env.ReboksPassword, env.ChromiumPath)
@@ -85,9 +87,34 @@ func runBook(ctx context.Context, flags []string) error {
 		return fmt.Errorf("login to reboks failed: %w", err)
 	}
 
+	fmt.Println("login took", time.Since(start))
+
 	for name := range mapOfCookies {
 		fmt.Printf("cookie: %s\n", name)
 	}
+
+	client, err := reboks.NewClient(reboksBaseURL, mapOfCookies)
+	if err != nil {
+		return fmt.Errorf("created reboks client: %w", err)
+	}
+
+	html, err := client.FetchHTMLPage("/home")
+	if err != nil {
+		return fmt.Errorf("fetch home page failed: %w", err)
+	}
+
+	fmt.Println("logged in:", strings.Contains(html, "id=\"signout\""))
+	fmt.Println("csrf length:", len(client.CSRFToken()))
+
+	err = client.SelectGroup(env.BookingGroupSID)
+	if err != nil {
+		return fmt.Errorf("select group failed: %w", err)
+	}
+	err = client.OpenExclusiveSession()
+	if err != nil {
+		return fmt.Errorf("open exclusive session failed: %w", err)
+	}
+	fmt.Println("csrf length:", len(client.CSRFToken()))
 
 	return nil
 
