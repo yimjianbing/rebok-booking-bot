@@ -6,14 +6,14 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/yimjianbing/rebok-booking-bot/internal/auth"
 	"github.com/yimjianbing/rebok-booking-bot/internal/booking"
 	"github.com/yimjianbing/rebok-booking-bot/internal/catalog"
 	"github.com/yimjianbing/rebok-booking-bot/internal/config"
-	"github.com/yimjianbing/rebok-booking-bot/internal/auth"
 )
 
 const (
-	schedulesDir = "data/schedules"
+	schedulesDir  = "data/schedules"
 	catalogPath   = "data/reboks-catalog.json"
 	reboksBaseURL = "https://reboks.nus.edu.sg/nus_public_web/public/index.php"
 )
@@ -39,17 +39,10 @@ func runBook(ctx context.Context, flags []string) error {
 		return fmt.Errorf("load env: %w", err)
 	}
 
-	fmt.Printf("env: %+v\n", env)
-
-	currTime := time.Now() 
+	currTime := time.Now()
 	targetDate := booking.CalcTargetDate(currTime, env.BookingWindowDays) // calculate the target date to make bookings for, based on the current time + the offet (booking window days), and account for timezone
-	window := booking.BuildWindow(targetDate, env.CatchupDays) // get the list of target dates to make bookings for based on the prev target date
-
-	fmt.Printf("current time: %v\n", currTime)
-	fmt.Printf("target date: %v\n", targetDate)
-	fmt.Printf("target window: %v\n", window)
-
-	fireTimestamp, err := booking.FireTimestamp(currTime, env.FireTime) // get the exact timestamp to fire the booking requests at
+	window := booking.BuildWindow(targetDate, env.CatchupDays)            // get the list of target dates to make bookings for based on the prev target date
+	fireTimestamp, err := booking.FireTimestamp(currTime, env.FireTime)   // get the exact timestamp to fire the booking requests at
 
 	if err != nil {
 		return fmt.Errorf("calculate fire timestamp: %w", err)
@@ -71,7 +64,9 @@ func runBook(ctx context.Context, flags []string) error {
 
 	mapOfShots, skipped := booking.CreateMapOfShots(bookingGroupDataStructure, window, mapOfReboksIDs) // create a map of shots to make bookings for, keyed by target date
 
-	for _, s := range skipped { fmt.Println("skipped:", s) }
+	for _, s := range skipped {
+		fmt.Println("skipped:", s)
+	}
 
 	for _, date := range window {
 		key := date.Format("2006-01-02")
@@ -83,15 +78,17 @@ func runBook(ctx context.Context, flags []string) error {
 		}
 	}
 
-	// get cookeis from reboks 
+	// get cookeis from reboks
 
-	mapOfCookies, err := auth.Login(ctx, reboksBaseURL, env.ReboksUsername, env.ReboksPassword) 
+	mapOfCookies, err := auth.Login(ctx, reboksBaseURL, env.ReboksUsername, env.ReboksPassword, env.ChromiumPath)
 	if err != nil {
 		return fmt.Errorf("login to reboks failed: %w", err)
 	}
+
 	for name := range mapOfCookies {
 		fmt.Printf("cookie: %s\n", name)
 	}
+
 	return nil
 
 }

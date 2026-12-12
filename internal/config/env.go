@@ -22,6 +22,7 @@ type Env struct {
 	TelegramBotToken         string
 	TelegramChatID           string
 	TelegramLinkedChatID     string
+	ChromiumPath             string
 	// OCREnabled           	 bool
 	// OCRAPIKey            	 string
 	// OCREngine            	 string // "svtrv2" (default) | "ocrspace"
@@ -42,6 +43,7 @@ func LoadEnv() (Env, error) {
 		TelegramBotToken:     os.Getenv("TELEGRAM_BOT_TOKEN"),
 		TelegramChatID:       os.Getenv("TELEGRAM_CHAT_ID"),
 		TelegramLinkedChatID: os.Getenv("TELEGRAM_LINKED_CHAT_ID"),
+		ChromiumPath:         os.Getenv("CHROMIUM_PATH"),
 
 		// OCREnabled:                parseBool(os.Getenv("OCR_ENABLED")),
 		// OCRAPIKey:                 os.Getenv("OCR_API_KEY"),
