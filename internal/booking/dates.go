@@ -1,6 +1,7 @@
 package booking
 
 import (
+	"context"
 	"fmt"
 	"time"
 )
@@ -41,4 +42,27 @@ func FireTimestamp(now time.Time, fireTime string) (time.Time, error) {
 		return time.Time{}, fmt.Errorf("bad fire time, FIRE_TIME: %q (%w)", fireTime, err)
 	}
 	return time.Date(n.Year(), n.Month(), n.Day(), t.Hour(), t.Minute(), t.Second(), 0, location), nil
+}
+
+func WaitUntil(ctx context.Context, target time.Time) error {
+	const spin = 200 * time.Millisecond
+	remaining := time.Until(target) //basically target time - current time
+	if remaining <= 0 {
+		return nil
+	}
+	if remaining > spin { //wait until we have 0.2 secs before target time
+		select {
+		case <-time.After(remaining - spin): // sleep until 0.2 secs before target time
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	for time.Now().Before(target) {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default: //default just runs loop alot within this 0.2s til time.now() >= target
+		}
+	}
+	return nil
 }

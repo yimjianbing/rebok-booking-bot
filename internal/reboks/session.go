@@ -1,6 +1,11 @@
 package reboks
 
-import "net/url"
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"time"
+)
 
 const (
 	profileSupplementaryPath  = "/profile/supplementary"
@@ -31,4 +36,24 @@ func (c *Client) OpenExclusiveSession() error {
 		return err
 	}
 	return nil
+}
+
+// KeepAlive keeps the session alive by sending a GET request to the home page every specified duration
+func (c *Client) KeepAlive(ctx context.Context, every time.Duration) {
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			_, err := c.FetchHTMLPage("/home")
+			fmt.Printf("KeepAlive: sent keepalive request to /home\n")
+			if err != nil {
+				// Log the error but continue the loop
+				fmt.Printf("KeepAlive error: %v\n", err)
+			}
+		}
+	}
 }

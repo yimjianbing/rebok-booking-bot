@@ -21,6 +21,7 @@ type Client struct {
 	captchaFlight singleflight.Group
 	captchaMutex  sync.Mutex
 	captchaCode   string
+	transport     *http.Transport
 }
 
 func NewClient(baseURL string, mapOfCookies map[string]string) (*Client, error) {
@@ -47,9 +48,14 @@ func NewClient(baseURL string, mapOfCookies map[string]string) (*Client, error) 
 
 	jar.SetCookies(urlStruct, cookies)
 
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.MaxConnsPerHost = 64
+	transport.MaxIdleConnsPerHost = 64
+
 	httpClient := &http.Client{
-		Jar:     jar,
-		Timeout: 30 * time.Second,
+		Jar:       jar,
+		Timeout:   30 * time.Second,
+		Transport: transport,
 	}
 
 	newClient := &Client{

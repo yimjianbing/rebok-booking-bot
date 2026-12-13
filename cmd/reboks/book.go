@@ -4,7 +4,6 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/yimjianbing/rebok-booking-bot/internal/auth"
@@ -17,26 +16,12 @@ import (
 )
 
 const (
-	schedulesDir   = "data/schedules"
-	catalogPath    = "data/reboks-catalog.json"
-	reboksBaseURL  = "https://reboks.nus.edu.sg/nus_public_web/public/index.php"
-	checkoutRemark = "Sheares Hall Trainings"
+	schedulesDir      = "data/schedules"
+	catalogPath       = "data/reboks-catalog.json"
+	reboksBaseURL     = "https://reboks.nus.edu.sg/nus_public_web/public/index.php"
+	checkoutRemark    = "Sheares Hall Trainings"
+	keepaliveInterval = 30 * time.Second
 )
-
-type stdinSolver struct{}
-
-func (stdinSolver) Solve(ctx context.Context, img []byte) (string, error) {
-
-	err := os.WriteFile("captcha.jpg", img, 0644)
-	if err != nil {
-		return "", fmt.Errorf("write captcha image to file: %w", err)
-	}
-
-	fmt.Print("captcha saved to captcha.jpg, type the code: ")
-	var code string
-	fmt.Scanln(&code) // waits for you to type + Enter
-	return code, nil
-}
 
 func runBook(ctx context.Context, flags []string) error {
 
@@ -113,14 +98,6 @@ func runBook(ctx context.Context, flags []string) error {
 		return fmt.Errorf("open exclusive session failed: %w", err)
 	}
 
-	key := window[1].Format("2006-01-02")
-
-	if len(mapOfShots[key]) == 0 {
-		fmt.Printf("no shots on %s, nothing to search\n", key)
-		return nil
-	}
-	shot := mapOfShots[key][0]
-
 	var solver reboks.CaptchaSolver
 
 	switch env.CaptchaSolver {
@@ -137,25 +114,39 @@ func runBook(ctx context.Context, flags []string) error {
 		return fmt.Errorf("unknown CAPTCHA_SOLVER %q", env.CaptchaSolver)
 	}
 
-	slots, token, err := client.FetchAvailableSlots(ctx, shot.ReboksIDs, env.GroupFilter1ID, env.GroupFilter2ID, shot.DateFormattedForRebokInput, solver)
+	deletedCount, err := client.ClearCart()
 	if err != nil {
-		return fmt.Errorf("fetch available slots failed: %w", err)
+		return fmt.Errorf("clear cart failed: %w", err)
 	}
-	filteredSlots := booking.FilterWantedSlots(slots, shot.WantedStartHours)
+	fmt.Printf("cleared %d items from cart\n", deletedCount)
+	keepaliveCtx, stopKeepalive := context.WithCancel(ctx)
+	go client.KeepAlive(keepaliveCtx, keepaliveInterval)
 
-	if len(filteredSlots) == 0 {
-		fmt.Println("no wanted slots found, nothing to book")
-		return nil
-	}
-
-	params := token
-
-	if params == "" {
-		params = shot.FallbackParams
-	}
-	err = client.AddToCart(filteredSlots, params)
+	err = booking.WaitUntil(ctx, fireTimestamp)
 	if err != nil {
-		return fmt.Errorf("add to cart failed: %w", err)
+		stopKeepalive()
+		return fmt.Errorf("wait until fire timestamp failed: %w", err)
+	}
+	stopKeepalive()
+	fmt.Println("firing, late by", time.Since(fireTimestamp))
+
+	for _, date := range window {
+		key := date.Format("2006-01-02")
+		if len(mapOfShots[key]) == 0 {
+			fmt.Printf("no shots on %s, nothing to search\n", key)
+			continue
+		}
+		results := booking.FireDate(ctx, client, solver, env.GroupFilter1ID, env.GroupFilter2ID, mapOfShots[key])
+
+		for _, result := range results {
+			if result.Err != nil {
+				fmt.Printf("fire shot failed: %v\n", result.Err)
+			} else {
+				fmt.Printf("fire shot succeeded: %v\n", result.Added)
+			}
+
+			fmt.Printf("%s: added %d, err %v\n", result.Shot.ScheduleRow.SubVenue, len(result.Added), result.Err)
+		}
 	}
 
 	cartItems, err := client.GetCart()
