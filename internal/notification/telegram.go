@@ -61,6 +61,9 @@ func (t *Telegram) constructApiURL(method string) string {
 	return telegramAPI + "/bot" + t.token + "/" + method
 }
 
+// POST /sendMessage
+// form fields: chat_id, text
+// SendMessage sends a text message to the chat
 func (t *Telegram) SendMessage(text string) error {
 
 	sendMessageAPIURL := t.constructApiURL(methodSendMessage)
@@ -83,6 +86,9 @@ func (t *Telegram) SendMessage(text string) error {
 
 }
 
+// POST /sendPhoto
+// multipart: chat_id, caption, photo (file captcha.jpg)
+// SendPhoto sends a picture with a caption to the chat
 func (t *Telegram) SendPhoto(img []byte, caption string) error {
 	var buffer bytes.Buffer
 	writer := multipart.NewWriter(&buffer)
@@ -111,6 +117,9 @@ func (t *Telegram) SendPhoto(img []byte, caption string) error {
 	return nil
 }
 
+// GET /getUpdates
+// query params: timeout, offset
+// skipOldUpdates moves the offset past messages sent before now
 func (t *Telegram) skipOldUpdates() error {
 	query := url.Values{}
 	query.Set("timeout", "0")
@@ -140,6 +149,9 @@ func (t *Telegram) skipOldUpdates() error {
 	return nil
 }
 
+// GET /getUpdates
+// query params: timeout, offset
+// AwaitReply long-polls for the next text reply from the chat
 func (t *Telegram) AwaitReply(ctx context.Context) (string, error) {
 
 	ctx, cancel := context.WithTimeout(ctx, awaitReplyTimeout)
@@ -201,6 +213,8 @@ func (t *Telegram) AwaitReply(ctx context.Context) (string, error) {
 
 }
 
+// Solve sends the captcha photo and returns the code the user replies with
+// calls skipOldUpdates, SendPhoto, AwaitReply, SendMessage
 func (t *Telegram) Solve(ctx context.Context, img []byte) (string, error) {
 
 	//refresh the offset

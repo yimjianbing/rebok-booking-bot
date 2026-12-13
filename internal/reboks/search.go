@@ -12,7 +12,6 @@ import (
 	"github.com/yimjianbing/rebok-booking-bot/internal/catalog"
 )
 
-// groupOneID is the locked constant for "NUS Halls & Residential Colleges".
 const (
 	searchPath = "/facilities/group_booking"
 )
@@ -59,20 +58,20 @@ func BuildSearchURL(rebokIDs catalog.ReboksIDs, csrf, groupFilterOneID, groupFil
 
 func ParseSearchResultsFromFetchAvailableSlots(html string) ([]Slot, string) {
 	var slots []Slot
-	for _, m := range rowRegex.FindAllStringSubmatch(html, -1) {
-		n, _ := strconv.Atoi(strings.TrimSpace(m[1]))
+	for _, match := range rowRegex.FindAllStringSubmatch(html, -1) {
+		rowNum, _ := strconv.Atoi(strings.TrimSpace(match[1]))
 		slots = append(slots, Slot{
-			RowNum:   n,
-			Venue:    strings.TrimSpace(m[2]),
-			SubVenue: strings.TrimSpace(m[3]),
-			Date:     strings.TrimSpace(m[4]),
-			TimeFrom: strings.TrimSpace(m[5]),
-			TimeTo:   strings.TrimSpace(m[6]),
+			RowNum:   rowNum,
+			Venue:    strings.TrimSpace(match[2]),
+			SubVenue: strings.TrimSpace(match[3]),
+			Date:     strings.TrimSpace(match[4]),
+			TimeFrom: strings.TrimSpace(match[5]),
+			TimeTo:   strings.TrimSpace(match[6]),
 		})
 	}
 	params := ""
-	if pm := paramsRegex.FindStringSubmatch(html); pm != nil {
-		params = pm[1]
+	if paramsMatch := paramsRegex.FindStringSubmatch(html); paramsMatch != nil {
+		params = paramsMatch[1]
 	}
 	return slots, params
 }
@@ -81,8 +80,23 @@ func isGroupBookingPage(html string) bool {
 	return strings.Contains(html, "group_activity_filter")
 }
 
+// GET /facilities/group_booking
+// FetchAvailableSlots searches one court on one date, solving any captcha
+// query params: csrf_test_name,
+//
+//		 group_filter_one,
+//		 group_filter_two,
+//		 group_activity_filter,
+//	  group_venue_filter,
+//		 group_subvenue_filter,
+//		 day_filter,
+//		 date_filter_from,
+//	  date_filter_to,
+//		 time_filter_from,
+//		 time_filter_to,
+//		 search
 func (c *Client) FetchAvailableSlots(ctx context.Context, ids catalog.ReboksIDs, groupFilterOneID, groupFilterTwoID, date string, solver CaptchaSolver) ([]Slot, string, error) {
-	searchURL := BuildSearchURL(ids, c.csrf, groupFilterOneID, groupFilterTwoID, date, date)
+	searchURL := BuildSearchURL(ids, c.CSRFToken(), groupFilterOneID, groupFilterTwoID, date, date)
 
 	resp, err := c.FetchHTMLPage(searchURL)
 	if err != nil {

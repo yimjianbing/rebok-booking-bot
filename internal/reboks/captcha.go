@@ -35,6 +35,9 @@ func findCaptchaImageURL(html string) (string, error) {
 	return matches[1], nil
 }
 
+// GET <captcha_setup URL from the html page>
+// query params: _r (current timestamp in nanoseconds)
+// downloadCaptchaImage downloads the captcha picture shown on a search page.
 func (c *Client) downloadCaptchaImage(html string) ([]byte, error) {
 	imgURL, err := findCaptchaImageURL(html)
 	if err != nil {
@@ -95,6 +98,9 @@ func (c *Client) getCaptchaCode(ctx context.Context, solver CaptchaSolver, html 
 
 }
 
+// POST /facilities/group_booking?<search query>
+// form field: captcha_response, csrf_test_name
+// submitCaptchaCodeToRebok sends the solved code back to the search page
 func (c *Client) submitCaptchaCodeToRebok(searchURL, code string) (string, error) {
 	form := url.Values{}
 	form.Set("captcha_response", code)

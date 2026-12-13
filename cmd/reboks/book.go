@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/yimjianbing/rebok-booking-bot/internal/auth"
@@ -18,9 +17,10 @@ import (
 )
 
 const (
-	schedulesDir  = "data/schedules"
-	catalogPath   = "data/reboks-catalog.json"
-	reboksBaseURL = "https://reboks.nus.edu.sg/nus_public_web/public/index.php"
+	schedulesDir   = "data/schedules"
+	catalogPath    = "data/reboks-catalog.json"
+	reboksBaseURL  = "https://reboks.nus.edu.sg/nus_public_web/public/index.php"
+	checkoutRemark = "Sheares Hall Trainings"
 )
 
 type stdinSolver struct{}
@@ -59,7 +59,6 @@ func runBook(ctx context.Context, flags []string) error {
 		return fmt.Errorf("load env: %w", err)
 	}
 
-
 	currTime := time.Now()
 	targetDate := booking.CalcTargetDate(currTime, env.BookingWindowDays) // calculate the target date to make bookings for, based on the current time + the offet (booking window days), and account for timezone
 	window := booking.BuildWindow(targetDate, env.CatchupDays)            // get the list of target dates to make bookings for based on the prev target date
@@ -85,31 +84,12 @@ func runBook(ctx context.Context, flags []string) error {
 
 	mapOfShots, skipped := booking.CreateMapOfShots(bookingGroupDataStructure, window, mapOfReboksIDs) // create a map of shots to make bookings for, keyed by target date
 
-	for _, s := range skipped {
-		fmt.Println("skipped:", s)
-	}
-
-	for _, date := range window {
-		key := date.Format("2006-01-02")
-		shots := mapOfShots[key]
-		fmt.Printf("%s %s: %d shots\n", date.Format("Mon"), key, len(shots))
-
-		for _, sh := range shots {
-			fmt.Printf("   p%-2d %-30s %v\n", sh.ScheduleRow.Priority, sh.ScheduleRow.SubVenue, sh.WantedStartHours)
-		}
-	}
-	start := time.Now()
+	_ = skipped
 	// get cookeis from reboks
 
 	mapOfCookies, err := auth.Login(ctx, reboksBaseURL, env.ReboksUsername, env.ReboksPassword, env.ChromiumPath)
 	if err != nil {
 		return fmt.Errorf("login to reboks failed: %w", err)
-	}
-
-	fmt.Println("login took", time.Since(start))
-
-	for name := range mapOfCookies {
-		fmt.Printf("cookie: %s\n", name)
 	}
 
 	client, err := reboks.NewClient(reboksBaseURL, mapOfCookies)
@@ -122,8 +102,7 @@ func runBook(ctx context.Context, flags []string) error {
 		return fmt.Errorf("fetch home page failed: %w", err)
 	}
 
-	fmt.Println("logged in:", strings.Contains(html, "id=\"signout\""))
-	fmt.Println("csrf length:", len(client.CSRFToken()))
+	_ = html
 
 	err = client.SelectGroup(env.BookingGroupSID)
 	if err != nil {
@@ -133,7 +112,6 @@ func runBook(ctx context.Context, flags []string) error {
 	if err != nil {
 		return fmt.Errorf("open exclusive session failed: %w", err)
 	}
-	fmt.Println("csrf length:", len(client.CSRFToken()))
 
 	key := window[1].Format("2006-01-02")
 
@@ -163,14 +141,57 @@ func runBook(ctx context.Context, flags []string) error {
 	if err != nil {
 		return fmt.Errorf("fetch available slots failed: %w", err)
 	}
-
 	filteredSlots := booking.FilterWantedSlots(slots, shot.WantedStartHours)
 
-	for _, slot := range filteredSlots {
-		fmt.Printf("filtered slot: %v\n", slot)
+	if len(filteredSlots) == 0 {
+		fmt.Println("no wanted slots found, nothing to book")
+		return nil
 	}
 
-	fmt.Println("params token:", token)
+	params := token
+
+	if params == "" {
+		params = shot.FallbackParams
+	}
+	err = client.AddToCart(filteredSlots, params)
+	if err != nil {
+		return fmt.Errorf("add to cart failed: %w", err)
+	}
+
+	cartItems, err := client.GetCart()
+	if err != nil {
+		return fmt.Errorf("get cart failed: %w", err)
+	}
+
+	for _, cartItem := range cartItems {
+		fmt.Printf("cart item: %s %s %s %s\n", cartItem.SubVenue, cartItem.Date, cartItem.TimeFrom, cartItem.TimeTo)
+	}
+
+	if *dryRun {
+		fmt.Println("dry run, not checking out")
+		deletedCount, err := client.ClearCart()
+		if err != nil {
+			return fmt.Errorf("clear cart failed: %w", err)
+		}
+		fmt.Printf("dry run, cleared %d items from cart\n", deletedCount)
+		cartItems, err := client.GetCart()
+		if err != nil {
+			return fmt.Errorf("get cart failed: %w", err)
+		}
+
+		for _, cartItem := range cartItems {
+			fmt.Printf("cart item: %s %s %s %s\n", cartItem.SubVenue, cartItem.Date, cartItem.TimeFrom, cartItem.TimeTo)
+		}
+		return nil
+	}
+
+	ok, err := client.Checkout(checkoutRemark)
+	if err != nil {
+		return fmt.Errorf("checkout failed: %w", err)
+	}
+	if !ok {
+		return fmt.Errorf("checkout failed: booking not submitted")
+	}
 
 	return nil
 

@@ -6,19 +6,18 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
-	"regexp"
 	"sync"
 	"time"
 
 	"golang.org/x/sync/singleflight"
 )
 
-var csrfRegex = regexp.MustCompile(`name="csrf_test_name"\s+value="([^"]+)"`)
+const csrfCookieName = "csrf_cookie_name"
 
 type Client struct {
 	httpClient    *http.Client
 	baseURL       string
-	csrf          string
+	parsedBaseURL *url.URL
 	captchaFlight singleflight.Group
 	captchaMutex  sync.Mutex
 	captchaCode   string
@@ -54,25 +53,29 @@ func NewClient(baseURL string, mapOfCookies map[string]string) (*Client, error) 
 	}
 
 	newClient := &Client{
-		httpClient: httpClient,
-		baseURL:    baseURL,
+		httpClient:    httpClient,
+		baseURL:       baseURL,
+		parsedBaseURL: urlStruct,
 	}
 
 	return newClient, nil
 }
 
-func (c *Client) extractAndSetCSRFToken(html string) {
-	matches := csrfRegex.FindStringSubmatch(html)
-	if len(matches) >= 2 {
-		c.csrf = matches[1]
-	}
-}
-
 func (c *Client) CSRFToken() string {
 
-	return c.csrf
+	cookies := c.httpClient.Jar.Cookies(c.parsedBaseURL)
+
+	for _, cookie := range cookies {
+		if cookie.Name == csrfCookieName {
+			return cookie.Value
+		}
+	}
+
+	return ""
 }
 
+// GET <path>, errors on a non-2xx code
+// FetchHTMLPage GETs baseURL+path and returns the stringified page body
 func (c *Client) FetchHTMLPage(path string) (string, error) {
 	resp, err := c.httpClient.Get(c.baseURL + path)
 	if err != nil {
@@ -90,14 +93,27 @@ func (c *Client) FetchHTMLPage(path string) (string, error) {
 		return "", fmt.Errorf("failed to read HTML page: %w", err)
 	}
 
-	c.extractAndSetCSRFToken(string(body))
-
 	return string(body), nil
 }
 
+// GET <path>?<query>&csrf_test_name=..., errors on a non-2xx code
+// FetchHTMLPageWithQuery GETs path with the query (plus csrf_test_name) and returns the body
+// Abstracts on top of the existing FetchHTMLPage method, adding the query params and csrf_test_name
+func (c *Client) FetchHTMLPageWithQuery(path string, query url.Values) (string, error) {
+	query.Set("csrf_test_name", c.CSRFToken())
+	resp, err := c.FetchHTMLPage(path + "?" + query.Encode())
+	if err != nil {
+		return "", fmt.Errorf("failed to fetch HTML page with query: %w", err)
+	}
+
+	return resp, nil
+}
+
+// POST <path>, form: <caller's fields> + csrf_test_name (logic is handled here)
+// PostHTML posts a form to baseURL + path and returns the stringified response body
 func (c *Client) PostHTML(path string, form url.Values) (string, error) {
 
-	form.Set("csrf_test_name", c.csrf)
+	form.Set("csrf_test_name", c.CSRFToken())
 
 	resp, err := c.httpClient.PostForm(c.baseURL+path, form)
 	if err != nil {
@@ -114,8 +130,6 @@ func (c *Client) PostHTML(path string, form url.Values) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to read response body: %w", err)
 	}
-
-	c.extractAndSetCSRFToken(string(body))
 
 	return string(body), nil
 }
