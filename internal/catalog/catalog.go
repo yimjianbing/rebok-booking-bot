@@ -7,10 +7,10 @@ import (
 )
 
 type Catalog struct {
-	GeneratedAt   string         `json:"generatedAt"`
-	FilterOneID   string         `json:"filterOneId"`
-	FilterOneName string         `json:"filterOneName"`
-	Venues        []CatalogVenue `json:"venues"`
+	GeneratedAt        string         `json:"generatedAt"`
+	GroupFilterOneID   string         `json:"groupFilterOneId"`
+	GroupFilterOneName string         `json:"groupFilterOneName"`
+	Venues             []CatalogVenue `json:"venues"`
 }
 
 type CatalogVenue struct {
@@ -36,6 +36,12 @@ type ReboksIDs struct {
 	SubVenueID string
 }
 
+type CatalogKey struct {
+	venue    string
+	subvenue string
+	activity string
+}
+
 func LoadFromFile(path string) (*Catalog, error) {
 
 	file, err := os.ReadFile(path)
@@ -51,12 +57,6 @@ func LoadFromFile(path string) (*Catalog, error) {
 	}
 
 	return &output, nil
-}
-
-type CatalogKey struct {
-	venue    string
-	subvenue string
-	activity string
 }
 
 // CreateMapOfReboksIDs maps (venue, subVenue, activity) to numeric REBOKS IDs.

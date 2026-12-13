@@ -13,42 +13,42 @@ import (
 type shot struct {
 	Date                       time.Time
 	DateFormattedForRebokInput string
-	Group                      bookingGroup
-	Wanted                     map[int]bool
-	FallbackParams             string
-	ReboksIDs                  catalog.ReboksIDs
+	ScheduleRow                scheduleRow
+	WantedStartHours           map[int]bool      // map of wanted hours for this shot, keyed by hour (24h format)
+	FallbackParams             string            // fallback params string for this shot, in case the live params cannot be cosntructed
+	ReboksIDs                  catalog.ReboksIDs //catalog IDs for this court
 }
 
-func CreateMapOfShots(groupsByWeekday map[time.Weekday][]bookingGroup, window []time.Time, mapOfReboksIDs map[catalog.CatalogKey]catalog.ReboksIDs) (mapOfShots map[string][]shot, skipped []string) {
+func CreateMapOfShots(mapOfScheduleRows map[time.Weekday][]scheduleRow, window []time.Time, mapOfReboksIDs map[catalog.CatalogKey]catalog.ReboksIDs) (mapOfShots map[string][]shot, skipped []string) {
 
 	mapOfShots = make(map[string][]shot, len(window)) //use date string as key to sort sohts by specific dates
 
 	for _, date := range window {
 		dateStr := date.Format("2006-01-02")
 
-		currBookingGroups := groupsByWeekday[date.Weekday()]
+		currScheduleRows := mapOfScheduleRows[date.Weekday()]
 		// all weekdays are keyed into groupsByWeekday, so no need to check for ok here as the second variable output
 
-		for _, group := range currBookingGroups {
+		for _, scheduleRow := range currScheduleRows {
 			currShot := shot{
-				Date:  date,
-				Group: group,
+				Date:        date,
+				ScheduleRow: scheduleRow,
 			}
 
-			reboksIDs, ok := catalog.LookupReboksIDs(mapOfReboksIDs, group.Venue, group.SubVenue, group.Activity)
+			reboksIDs, ok := catalog.LookupReboksIDs(mapOfReboksIDs, scheduleRow.Venue, scheduleRow.SubVenue, scheduleRow.Activity)
 
 			if !ok {
-				skipped = append(skipped, dateStr+" "+group.Venue+" "+group.SubVenue+" "+group.Activity)
+				skipped = append(skipped, dateStr+" "+scheduleRow.Venue+" "+scheduleRow.SubVenue+" "+scheduleRow.Activity)
 				continue
 			}
 			currShot.ReboksIDs = reboksIDs
 
-			wanted := make(map[int]bool, len(group.Hours))
+			wantedStartHours := make(map[int]bool, len(scheduleRow.StartHours))
 
-			for hour := range group.Hours {
-				wanted[hour] = true
+			for hour := range scheduleRow.StartHours {
+				wantedStartHours[hour] = true
 			}
-			currShot.Wanted = wanted
+			currShot.WantedStartHours = wantedStartHours
 
 			currShot.DateFormattedForRebokInput = reboks.FormatDateForRebokInput(date)
 

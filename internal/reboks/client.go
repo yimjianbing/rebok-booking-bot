@@ -10,6 +10,8 @@ import (
 	"time"
 )
 
+var csrfRegex = regexp.MustCompile(`name="csrf_test_name"\s+value="([^"]+)"`)
+
 type Client struct {
 	httpClient *http.Client
 	baseURL    string
@@ -52,8 +54,6 @@ func NewClient(baseURL string, mapOfCookies map[string]string) (*Client, error) 
 
 	return newClient, nil
 }
-
-var csrfRegex = regexp.MustCompile(`name="csrf_test_name"\s+value="([^"]+)"`)
 
 func (c *Client) extractAndSetCSRFToken(html string) {
 	matches := csrfRegex.FindStringSubmatch(html)

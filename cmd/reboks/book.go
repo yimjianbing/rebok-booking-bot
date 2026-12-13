@@ -76,7 +76,7 @@ func runBook(ctx context.Context, flags []string) error {
 		fmt.Printf("%s %s: %d shots\n", date.Format("Mon"), key, len(shots))
 
 		for _, sh := range shots {
-			fmt.Printf("   p%-2d %-30s %v\n", sh.Group.Priority, sh.Group.SubVenue, sh.Wanted)
+			fmt.Printf("   p%-2d %-30s %v\n", sh.ScheduleRow.Priority, sh.ScheduleRow.SubVenue, sh.WantedStartHours)
 		}
 	}
 	start := time.Now()
@@ -115,6 +115,27 @@ func runBook(ctx context.Context, flags []string) error {
 		return fmt.Errorf("open exclusive session failed: %w", err)
 	}
 	fmt.Println("csrf length:", len(client.CSRFToken()))
+
+	key := window[1].Format("2006-01-02")
+
+	if len(mapOfShots[key]) == 0 {
+		fmt.Printf("no shots on %s, nothing to search\n", key)
+		return nil
+	}
+	shot := mapOfShots[key][0]
+
+	slots, token, err := client.FetchAvailableSlots(shot.ReboksIDs, env.GroupFilter1ID, env.GroupFilter2ID, shot.DateFormattedForRebokInput)
+	if err != nil {
+		return fmt.Errorf("fetch available slots failed: %w", err)
+	}
+
+	filteredSlots := booking.FilterWantedSlots(slots, map[int]bool{7: true})
+
+	for _, slot := range filteredSlots {
+		fmt.Printf("filtered slot: %v\n", slot)
+	}
+
+	fmt.Println("params token:", token)
 
 	return nil
 

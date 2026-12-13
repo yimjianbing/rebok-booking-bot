@@ -14,8 +14,8 @@ type Env struct {
 	CatchupDays              int
 	KeepaliveIntervalSeconds int
 	BookingGroupSID          string
-	Filter1ID                string
-	Filter2ID                string
+	GroupFilter1ID           string
+	GroupFilter2ID           string
 	DatabaseURL              string
 	ReboksUsername           string
 	ReboksPassword           string
@@ -35,8 +35,8 @@ func LoadEnv() (Env, error) {
 	e := Env{
 		FireTime:        os.Getenv("FIRE_TIME"),
 		BookingGroupSID: os.Getenv("BOOKING_GROUP_SID"),
-		Filter1ID:       os.Getenv("FILTER_1_ID"),
-		Filter2ID:       os.Getenv("FILTER_2_ID"),
+		GroupFilter1ID:  os.Getenv("GROUP_FILTER_1_ID"),
+		GroupFilter2ID:  os.Getenv("GROUP_FILTER_2_ID"),
 		// DatabaseURL:              buildDatabaseURL(),
 		ReboksUsername:       os.Getenv("REBOKS_USERNAME"),
 		ReboksPassword:       os.Getenv("REBOKS_PASSWORD"),

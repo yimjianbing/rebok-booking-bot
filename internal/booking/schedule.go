@@ -20,14 +20,6 @@ const (
 	shouldTrimSpace = true
 )
 
-type bookingGroup struct {
-	Priority int
-	Venue    string
-	SubVenue string
-	Activity string
-	Hours    map[int]bool
-}
-
 var weekdayFiles = map[string]time.Weekday{
 	"sunday.csv":    time.Sunday,
 	"monday.csv":    time.Monday,
@@ -38,11 +30,19 @@ var weekdayFiles = map[string]time.Weekday{
 	"saturday.csv":  time.Saturday,
 }
 
-func CreateScheduleDataStructure(dir string) (map[time.Weekday][]bookingGroup, error) {
-	output := make(map[time.Weekday][]bookingGroup)
+type scheduleRow struct {
+	Priority   int
+	Venue      string
+	SubVenue   string
+	Activity   string
+	StartHours map[int]bool
+}
+
+func CreateScheduleDataStructure(dir string) (map[time.Weekday][]scheduleRow, error) {
+	output := make(map[time.Weekday][]scheduleRow)
 
 	for filename, weekday := range weekdayFiles {
-		groups, err := parseBookingGroupsFromCSV(dir + "/" + filename)
+		groups, err := parseScheduleRowsFromCSV(dir + "/" + filename)
 		if err != nil {
 			return nil, err
 		}
@@ -62,7 +62,7 @@ func CreateScheduleDataStructure(dir string) (map[time.Weekday][]bookingGroup, e
 	return output, nil
 }
 
-func parseBookingGroupsFromCSV(filePath string) ([]bookingGroup, error) {
+func parseScheduleRowsFromCSV(filePath string) ([]scheduleRow, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -81,7 +81,7 @@ func parseBookingGroupsFromCSV(filePath string) ([]bookingGroup, error) {
 		return nil, fmt.Errorf("read %s: %w", filePath, err)
 	}
 
-	var groups []bookingGroup
+	var groups []scheduleRow
 	for i, record := range records {
 		if i == 0 {
 			continue // skip header
@@ -107,12 +107,12 @@ func parseBookingGroupsFromCSV(filePath string) ([]bookingGroup, error) {
 			return nil, fmt.Errorf("%s row %d: %w", filePath, i+1, err)
 		}
 
-		groups = append(groups, bookingGroup{
-			Venue:    raw_venue,
-			SubVenue: raw_subvenue,
-			Activity: raw_activity,
-			Priority: priority,
-			Hours:    hours,
+		groups = append(groups, scheduleRow{
+			Venue:      raw_venue,
+			SubVenue:   raw_subvenue,
+			Activity:   raw_activity,
+			Priority:   priority,
+			StartHours: hours,
 		})
 	}
 
