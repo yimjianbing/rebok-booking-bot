@@ -23,10 +23,9 @@ type Env struct {
 	TelegramChatID           string
 	TelegramLinkedChatID     string
 	ChromiumPath             string
-	// OCREnabled           	 bool
-	// OCRAPIKey            	 string
-	// OCREngine            	 string // "svtrv2" (default) | "ocrspace"
-	// OCRSidecarAddr       	 string // host:port of the SVTRv2 sidecar
+	OCRAPIKey                string
+	OCRSidecarAddr           string
+	CaptchaSolver            string
 }
 
 func LoadEnv() (Env, error) {
@@ -45,11 +44,9 @@ func LoadEnv() (Env, error) {
 		TelegramLinkedChatID: os.Getenv("TELEGRAM_LINKED_CHAT_ID"),
 		ChromiumPath:         os.Getenv("CHROMIUM_PATH"),
 
-		// OCREnabled:                parseBool(os.Getenv("OCR_ENABLED")),
-		// OCRAPIKey:                 os.Getenv("OCR_API_KEY"),
-		// OCREngine:                 orDefault(os.Getenv("OCR_ENGINE"), "svtrv2"),
-		// OCRSidecarAddr:            os.Getenv("OCR_SIDECAR_ADDR"),
-
+		OCRAPIKey:      os.Getenv("OCR_API_KEY"),
+		OCRSidecarAddr: os.Getenv("OCR_SIDECAR_ADDR"),
+		CaptchaSolver:  os.Getenv("CAPTCHA_SOLVER"),
 	}
 	var err error
 

@@ -19,9 +19,10 @@ type shot struct {
 	ReboksIDs                  catalog.ReboksIDs //catalog IDs for this court
 }
 
-func CreateMapOfShots(mapOfScheduleRows map[time.Weekday][]scheduleRow, window []time.Time, mapOfReboksIDs map[catalog.CatalogKey]catalog.ReboksIDs) (mapOfShots map[string][]shot, skipped []string) {
+func CreateMapOfShots(mapOfScheduleRows map[time.Weekday][]scheduleRow, window []time.Time, mapOfReboksIDs map[catalog.CatalogKey]catalog.ReboksIDs) (map[string][]shot, []string) {
 
-	mapOfShots = make(map[string][]shot, len(window)) //use date string as key to sort sohts by specific dates
+	mapOfShots := make(map[string][]shot, len(window)) //use date string as key to sort sohts by specific dates
+	var skipped []string
 
 	for _, date := range window {
 		dateStr := date.Format("2006-01-02")

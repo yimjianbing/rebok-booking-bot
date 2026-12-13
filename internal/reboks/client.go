@@ -7,15 +7,21 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"regexp"
+	"sync"
 	"time"
+
+	"golang.org/x/sync/singleflight"
 )
 
 var csrfRegex = regexp.MustCompile(`name="csrf_test_name"\s+value="([^"]+)"`)
 
 type Client struct {
-	httpClient *http.Client
-	baseURL    string
-	csrf       string
+	httpClient    *http.Client
+	baseURL       string
+	csrf          string
+	captchaFlight singleflight.Group
+	captchaMutex  sync.Mutex
+	captchaCode   string
 }
 
 func NewClient(baseURL string, mapOfCookies map[string]string) (*Client, error) {

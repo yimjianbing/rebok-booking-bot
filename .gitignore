@@ -3,3 +3,9 @@
 !.env.example
 /reboks
 .DS_Store
+
+ocr-sidecar/vendor/
+ocr-sidecar/ckpt/
+ocr-sidecar/.venv
+ocr-sidecar/__pycache__/
+ocr-sidecar/.pytest_cache/
