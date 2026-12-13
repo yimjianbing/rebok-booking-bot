@@ -149,6 +149,18 @@ func runBook(ctx context.Context, flags []string) error {
 		}
 	}
 
+	wanted := booking.WantedCartKeys(mapOfShots)
+
+	pruned, err := client.PruneCart(func(item reboks.CartItem) bool {
+		return booking.IsWantedCartItem(wanted, item)
+	})
+
+	if err != nil {
+		return fmt.Errorf("prune cart failed: %w", err)
+	}
+
+	fmt.Printf("pruned %d unwanted cart item(s)\n", pruned)
+
 	cartItems, err := client.GetCart()
 	if err != nil {
 		return fmt.Errorf("get cart failed: %w", err)
@@ -173,6 +185,11 @@ func runBook(ctx context.Context, flags []string) error {
 		for _, cartItem := range cartItems {
 			fmt.Printf("cart item: %s %s %s %s\n", cartItem.SubVenue, cartItem.Date, cartItem.TimeFrom, cartItem.TimeTo)
 		}
+		return nil
+	}
+
+	if len(cartItems) == 0 {
+		fmt.Println("cart empty, nothing to check out")
 		return nil
 	}
 

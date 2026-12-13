@@ -2,11 +2,13 @@ package reboks
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 const (
@@ -14,12 +16,15 @@ const (
 	deleteCartItemPath  = "/cart/ajax/deleteFacility"
 	checkoutSuccessText = "Booking Submitted"
 	maxCartDeletes      = 500
-	add_cart            = "Add to shopping cart"
+	addCart             = "Add to shopping cart"
+	maxParallelDeletes  = 6
 )
 
 var cartItemRegex = regexp.MustCompile(`data-options='(\{[^']+\})'`)
 
 var cartDeleteRegex = regexp.MustCompile(`class="deleteFacility"\s+data-id="(\d+)"\s+data-booking-id="(\d+)"`)
+
+var cartRowRegex = regexp.MustCompile(`class="deleteFacility"\s+data-id="(\d+)"\s+data-booking-id="(\d+)"\s+data-options='(\{[^']+\})'`)
 
 type CartItem struct {
 	ActivityID string `json:"activityId"`
@@ -27,6 +32,11 @@ type CartItem struct {
 	Date       string `json:"bookingAt"`
 	TimeFrom   string `json:"timeFrom"`
 	TimeTo     string `json:"timeTo"`
+}
+
+type cartEntry struct {
+	cartID    string
+	bookingID string
 }
 
 // GET /facilities/group_booking
@@ -91,48 +101,86 @@ func (c *Client) GetCart() ([]CartItem, error) {
 // POST /cart/ajax/deleteFacility
 // form field: shopping_cart_item_id, booking_id, csrf_test_name (once per item)
 // GET  /cart again, errors if anything is left
-// ClearCart deletes every item in the cart and returns how many it deleted.
-func (c *Client) ClearCart() (int, error) {
+// PruneCart deletes every item in the cart and returns how many it deleted.
+func (c *Client) PruneCart(keep func(CartItem) bool) (int, error) {
 
 	html, err := c.FetchHTMLPage(cartPath)
 	if err != nil {
 		return 0, fmt.Errorf("clear cart: %w", err)
 	}
 
-	deletedCount := 0
-	matches := cartDeleteRegex.FindAllStringSubmatch(html, -1)
-
-	for _, match := range matches {
-		if deletedCount >= maxCartDeletes {
-			break
+	var toDelete []cartEntry
+	seen := map[string]bool{}
+	for _, match := range cartRowRegex.FindAllStringSubmatch(html, -1) {
+		cartID, bookingID := match[1], match[2]
+		if seen[cartID] {
+			continue
 		}
-		cartID := match[1]
-		bookingID := match[2]
+		seen[cartID] = true
 
-		form := url.Values{
-			"shopping_cart_item_id": {cartID},
-			"booking_id":            {bookingID},
-		}
+		item := CartItem{}
+		err := json.Unmarshal([]byte(match[3]), &item)
 
-		_, err := c.PostHTML(deleteCartItemPath, form)
 		if err != nil {
-			return deletedCount, fmt.Errorf("clear cart: %w", err)
+			return 0, fmt.Errorf("prune cart: unmarshal cart item: %w", err)
 		}
-		deletedCount++
 
+		if keep(item) {
+			continue
+		}
+
+		toDelete = append(toDelete, cartEntry{cartID: cartID, bookingID: bookingID})
 	}
 
-	//check if cart is empty
-	html, err = c.FetchHTMLPage(cartPath)
+	errs := make([]error, len(toDelete))
+	limit := make(chan struct{}, maxParallelDeletes)
+
+	var wg sync.WaitGroup
+
+	for i, entry := range toDelete {
+		wg.Go(func() {
+			limit <- struct{}{}
+			defer func() { <-limit }()
+
+			form := url.Values{
+				"shopping_cart_item_id": {entry.cartID},
+				"booking_id":            {entry.bookingID},
+			}
+			_, errs[i] = c.PostHTML(deleteCartItemPath, form)
+		})
+	}
+	wg.Wait()
+
+	deletedCount := 0
+	for _, err := range errs {
+		if err == nil {
+			deletedCount++
+		}
+	}
+	err = errors.Join(errs...)
+	if err != nil {
+		return deletedCount, fmt.Errorf("clear cart: %w", err)
+	}
+	return deletedCount, nil
+
+}
+
+// ClearCart deletes every item in the cart, checks the cart is empty afterwards, and returns how many it deleted
+func (c *Client) ClearCart() (int, error) {
+	deletedCount, err := c.PruneCart(func(CartItem) bool { return false })
 	if err != nil {
 		return deletedCount, fmt.Errorf("clear cart: %w", err)
 	}
 
-	newMatches := cartDeleteRegex.FindAllStringSubmatch(html, -1)
-	if len(newMatches) > 0 {
-		return deletedCount, fmt.Errorf("clear cart: cart not empty after deletion")
+	// check afterwards if cart has been cleared properly and completely
+	items, err := c.GetCart()
+	if err != nil {
+		return deletedCount, fmt.Errorf("clear cart: %w", err)
 	}
 
+	if len(items) > 0 {
+		return deletedCount, fmt.Errorf("clear cart: %d item(s) left after deleting", len(items))
+	}
 	return deletedCount, nil
 }
 
