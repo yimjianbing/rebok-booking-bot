@@ -14,7 +14,7 @@ type cartKey struct {
 }
 
 // WantedCartKeys looks up every single slot, across every date in mapOfShots and returns a map of cartKeys that are wanted
-func WantedCartKeys(mapOfShots map[string][]shot) map[cartKey]bool {
+func WantedCartKeys(mapOfShots map[string][]Shot) map[cartKey]bool {
 	mapOfWantedCartKeys := map[cartKey]bool{}
 	for date, shots := range mapOfShots {
 		for _, shot := range shots {
@@ -46,4 +46,13 @@ func IsWantedCartItem(mapOfWantedCartKeys map[cartKey]bool, item reboks.CartItem
 	}
 
 	return mapOfWantedCartKeys[key]
+}
+
+// cartKeyFromItem parses a cart item into a cartkey
+func cartKeyFromItem(item reboks.CartItem) (cartKey, bool) {
+	hour, err := strconv.Atoi(strings.Split(item.TimeFrom, ":")[0])
+	if err != nil {
+		return cartKey{}, false
+	}
+	return cartKey{subVenue: item.SubVenue, date: item.Date, hour: hour}, true
 }

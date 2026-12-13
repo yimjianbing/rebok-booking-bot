@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/yimjianbing/rebok-booking-bot/internal/reboks"
 )
@@ -11,12 +12,12 @@ import (
 const maxParallelSearches = 6
 
 type ShotResult struct {
-	Shot  shot
+	Shot  Shot
 	Added []reboks.Slot
 	Err   error
 }
 
-func FireShot(ctx context.Context, client *reboks.Client, solver reboks.CaptchaSolver, groupFilter1ID, groupFilter2ID string, shot shot) ([]reboks.Slot, error) {
+func FireShot(ctx context.Context, client *reboks.Client, solver reboks.CaptchaSolver, groupFilter1ID, groupFilter2ID string, shot Shot) ([]reboks.Slot, error) {
 	slots, token, err := client.FetchAvailableSlots(ctx, shot.ReboksIDs, groupFilter1ID, groupFilter2ID, shot.DateFormattedForRebokInput, solver)
 	if err != nil {
 		return nil, fmt.Errorf("fetch available slots failed: %w", err)
@@ -42,7 +43,7 @@ func FireShot(ctx context.Context, client *reboks.Client, solver reboks.CaptchaS
 	return filteredSlots, nil
 }
 
-func FireDate(ctx context.Context, client *reboks.Client, solver reboks.CaptchaSolver, groupFilter1ID, groupFilter2ID string, shots []shot) []ShotResult {
+func FireDate(ctx context.Context, client *reboks.Client, solver reboks.CaptchaSolver, groupFilter1ID, groupFilter2ID string, shots []Shot) []ShotResult {
 	results := make([]ShotResult, len(shots))
 
 	if len(shots) == 0 {
@@ -81,4 +82,34 @@ func FireDate(ctx context.Context, client *reboks.Client, solver reboks.CaptchaS
 
 	return results
 
+}
+
+func FireWindow(ctx context.Context, client *reboks.Client, solver reboks.CaptchaSolver, groupFilter1ID, groupFilter2ID string, window []time.Time, mapOfShots map[string][]Shot) {
+	var catchupResults []ShotResult
+
+	for i, date := range window {
+		key := date.Format("2006-01-02")
+		if len(mapOfShots[key]) == 0 {
+			fmt.Printf("no shots on %s, nothing to search\n", key)
+			continue
+		}
+		results := FireDate(ctx, client, solver, groupFilter1ID, groupFilter2ID, mapOfShots[key])
+
+		for _, result := range results {
+			if result.Err != nil {
+				fmt.Printf("fire shot failed: %v\n", result.Err)
+			} else {
+				fmt.Printf("fire shot succeeded: %v\n", result.Added)
+			}
+
+			fmt.Printf("%s: added %d, err %v\n", result.Shot.ScheduleRow.SubVenue, len(result.Added), result.Err)
+
+		}
+		if i > 0 {
+			catchupResults = append(catchupResults, results...)
+		}
+	}
+
+	retried := RetryFailedShots(ctx, client, solver, groupFilter1ID, groupFilter2ID, catchupResults)
+	fmt.Printf("retried %d failed shots\n", retried)
 }

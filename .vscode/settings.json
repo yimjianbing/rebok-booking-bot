@@ -1,3 +1,6 @@
 {
-  "python.analysis.extraPaths": ["ocr-sidecar/vendor/OpenOCR"]
+  "python.analysis.extraPaths": [
+    "ocr-sidecar/vendor/OpenOCR"
+  ],
+  "python.terminal.useEnvFile": true
 }

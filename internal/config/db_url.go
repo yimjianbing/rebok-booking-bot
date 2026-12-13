@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net"
 	"net/url"
-	"os"
 )
 
 const (
@@ -14,15 +13,15 @@ const (
 	dbSearchPath  = "public,internal,enum"
 )
 
-func buildDatabaseURL() (string, error) {
-	password := os.Getenv("DB_PASSWORD")
+func (e *Env) buildDatabaseURL() (string, error) {
+	password := e.DBPassword
 	if password == "" {
 		return "", fmt.Errorf("DB_PASSWORD is required")
 	}
 
-	projectRef := os.Getenv("PROJECT_REF")
+	projectRef := e.ProjectRef
 
-	user := os.Getenv("DB_USER")
+	user := e.DBUser
 	if user == "" {
 		if projectRef == "" {
 			return "", fmt.Errorf("PROJECT_REF is required (used to derive the DB user postgres.<ref>), or set DB_USER explicitly")
@@ -30,9 +29,9 @@ func buildDatabaseURL() (string, error) {
 		user = "postgres." + projectRef
 	}
 
-	host := orDefault(os.Getenv("DB_HOST"), defaultDBHost)
-	port := orDefault(os.Getenv("DB_PORT"), defaultDBPort)
-	dbname := orDefault(os.Getenv("DB_NAME"), defaultDBName)
+	host := orDefault(e.DBHost, defaultDBHost)
+	port := orDefault(e.DBPort, defaultDBPort)
+	dbname := orDefault(e.DBName, defaultDBName)
 
 	u := url.URL{
 		Scheme:   "postgres",

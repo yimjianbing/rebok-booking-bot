@@ -17,7 +17,7 @@ const (
 	checkoutSuccessText = "Booking Submitted"
 	maxCartDeletes      = 500
 	addCart             = "Add to shopping cart"
-	maxParallelDeletes  = 6
+	maxParallelDeletes  = 1
 )
 
 var cartItemRegex = regexp.MustCompile(`data-options='(\{[^']+\})'`)

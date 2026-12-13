@@ -7,10 +7,10 @@ import (
 	"github.com/yimjianbing/rebok-booking-bot/internal/reboks"
 )
 
-// shot is one precomputed (date, group) search: everything the hot path needs
+// Shot is one precomputed (date, group) search: everything the hot path needs
 // except the live CSRF token, which is injected when the search URL is built at
 // fire time.
-type shot struct {
+type Shot struct {
 	Date                       time.Time
 	DateFormattedForRebokInput string
 	ScheduleRow                scheduleRow
@@ -19,9 +19,9 @@ type shot struct {
 	ReboksIDs                  catalog.ReboksIDs //catalog IDs for this court
 }
 
-func CreateMapOfShots(mapOfScheduleRows map[time.Weekday][]scheduleRow, window []time.Time, mapOfReboksIDs map[catalog.CatalogKey]catalog.ReboksIDs) (map[string][]shot, []string) {
+func CreateMapOfShots(mapOfScheduleRows map[time.Weekday][]scheduleRow, window []time.Time, mapOfReboksIDs map[catalog.CatalogKey]catalog.ReboksIDs) (map[string][]Shot, []string) {
 
-	mapOfShots := make(map[string][]shot, len(window)) //use date string as key to sort sohts by specific dates
+	mapOfShots := make(map[string][]Shot, len(window)) //use date string as key to sort sohts by specific dates
 	var skipped []string
 
 	for _, date := range window {
@@ -31,7 +31,7 @@ func CreateMapOfShots(mapOfScheduleRows map[time.Weekday][]scheduleRow, window [
 		// all weekdays are keyed into groupsByWeekday, so no need to check for ok here as the second variable output
 
 		for _, scheduleRow := range currScheduleRows {
-			currShot := shot{
+			currShot := Shot{
 				Date:        date,
 				ScheduleRow: scheduleRow,
 			}
