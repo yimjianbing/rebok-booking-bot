@@ -7,7 +7,7 @@ import (
 
 const selectFacilityIDsQuery = `SELECT id, venue, sub_venue FROM facilities WHERE type = 'reboks'`
 
-// FacilityKey maps to a facility by venue and sub-venue 
+// FacilityKey maps to a facility by venue and sub-venue
 type FacilityKey struct {
 	Venue    string
 	SubVenue string

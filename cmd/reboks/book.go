@@ -59,7 +59,7 @@ func runBook(ctx context.Context, flags []string) error {
 	// 3. database (skipped with --no-db)
 	var store *database.Store
 	var facilityIDs map[database.FacilityKey]int
-	
+
 	if !*noDB {
 		store, facilityIDs, err = openDatabase(ctx, env)
 		if err != nil {
@@ -101,6 +101,7 @@ func runBook(ctx context.Context, flags []string) error {
 		return booking.IsWantedCartItem(mapOfWantedCartKeys, item)
 	}
 
+	//prune and checkout the cart, returning the booked items
 	booked, err := checkoutCart(client, keep, *dryRun)
 	if err != nil {
 		return err
@@ -187,9 +188,9 @@ func connectToReboks(ctx context.Context, env config.Env) (*reboks.Client, error
 }
 
 func openDatabase(ctx context.Context, env config.Env) (*database.Store, map[database.FacilityKey]int, error) {
-	
+
 	store, err := database.Open(ctx, env.DatabaseURL)
-	
+
 	if err != nil {
 		return nil, nil, fmt.Errorf("open database: %w", err)
 	}
@@ -247,6 +248,7 @@ func waitForFire(ctx context.Context, client *reboks.Client, fireTimestamp time.
 
 func checkoutCart(client *reboks.Client, keep func(reboks.CartItem) bool, dryRun bool) ([]reboks.CartItem, error) {
 
+	// clear cart of mismatched items, keep only the wanted ones
 	pruned, err := client.PruneCart(keep)
 
 	if err != nil {

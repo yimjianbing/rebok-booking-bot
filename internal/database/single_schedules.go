@@ -10,7 +10,7 @@ const insertSingleScheduleQuery = `
 		INSERT INTO facility_single_schedules (facility_id, date, hour)
 		VALUES ($1, $2, $3)
 		ON CONFLICT (facility_id, date, hour) DO NOTHING`
-		
+
 // SingleSchedule is a struct at the granularity of 1 booked hour of 1 facility on 1 date
 type SingleSchedule struct {
 	FacilityID int

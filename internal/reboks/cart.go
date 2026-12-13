@@ -21,9 +21,6 @@ const (
 )
 
 var cartItemRegex = regexp.MustCompile(`data-options='(\{[^']+\})'`)
-
-var cartDeleteRegex = regexp.MustCompile(`class="deleteFacility"\s+data-id="(\d+)"\s+data-booking-id="(\d+)"`)
-
 var cartRowRegex = regexp.MustCompile(`class="deleteFacility"\s+data-id="(\d+)"\s+data-booking-id="(\d+)"\s+data-options='(\{[^']+\})'`)
 
 type CartItem struct {

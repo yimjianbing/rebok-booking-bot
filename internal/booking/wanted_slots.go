@@ -10,14 +10,17 @@ import (
 
 func FilterWantedSlots(slots []reboks.Slot, wanted map[int]bool) []reboks.Slot {
 	var filteredSlots []reboks.Slot
+	seenHours := map[int]bool{}
+
 	for _, slot := range slots {
 		startTime, err := parseTimeFromToInt(slot.TimeFrom)
 		if err != nil {
 			log.Printf("skip slot %q: %v", slot.TimeFrom, err)
 			continue
 		}
-		if wanted[startTime] {
+		if wanted[startTime] && !seenHours[startTime] {
 			filteredSlots = append(filteredSlots, slot)
+			seenHours[startTime] = true
 		}
 	}
 	return filteredSlots

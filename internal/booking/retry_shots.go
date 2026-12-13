@@ -33,15 +33,13 @@ func RetryFailedShots(ctx context.Context, client *reboks.Client, solver reboks.
 }
 
 func failedShots(results []ShotResult) []Shot {
-
 	var failed []Shot
 
 	for _, shotResult := range results {
-		if shotResult.Err != nil || len(shotResult.Added) == 0 {
+		if shotResult.Err != nil {
 			failed = append(failed, shotResult.Shot)
 		}
 	}
 
 	return failed
-
 }

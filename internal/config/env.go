@@ -26,12 +26,12 @@ type Env struct {
 	OCRAPIKey                string
 	OCRSidecarAddr           string
 	CaptchaSolver            string
-	DBName				   	 string
-	DBUser				   	 string
-	DBPassword			   	 string
-	DBHost				   	 string
-	DBPort				   	 string
-	ProjectRef			   	 string
+	DBName                   string
+	DBUser                   string
+	DBPassword               string
+	DBHost                   string
+	DBPort                   string
+	ProjectRef               string
 }
 
 func LoadEnv() (Env, error) {
@@ -54,13 +54,12 @@ func LoadEnv() (Env, error) {
 		OCRSidecarAddr: os.Getenv("OCR_SIDECAR_ADDR"),
 		CaptchaSolver:  os.Getenv("CAPTCHA_SOLVER"),
 
-		DBName: os.Getenv("DB_NAME"),
-		DBUser: os.Getenv("DB_USER"),
+		DBName:     os.Getenv("DB_NAME"),
+		DBUser:     os.Getenv("DB_USER"),
 		DBPassword: os.Getenv("DB_PASSWORD"),
-		DBHost: os.Getenv("DB_HOST"),
-		DBPort: os.Getenv("DB_PORT"),
+		DBHost:     os.Getenv("DB_HOST"),
+		DBPort:     os.Getenv("DB_PORT"),
 		ProjectRef: os.Getenv("PROJECT_REF"),
-
 	}
 	var err error
 
